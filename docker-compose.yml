@@ -1,0 +1,30 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      SQLITE_PATH: /app/data/freelanceos.sqlite
+      JWT_SECRET: ${JWT_SECRET:-docker-development-secret}
+      PORT: 4000
+    volumes:
+      - sqlite_data:/app/data
+    ports:
+      - "4000:4000"
+
+  ai:
+    build: ./ai
+    environment:
+      AI_PORT: 5000
+    ports:
+      - "5000:5000"
+
+  web:
+    build: .
+    depends_on:
+      - api
+    ports:
+      - "5173:80"
+
+volumes:
+  sqlite_data:
