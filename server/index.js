@@ -79,6 +79,56 @@ app.get('/api/auth/me', auth, async (req, res, next) => {
   } catch (error) { next(error) }
 })
 
+app.post('/api/ai/chat', auth, async (req, res, next) => {
+  const apiKey = process.env.GROQ_API_KEY
+  if (!apiKey) return res.status(503).json({ error: 'AI chat is not configured. Add GROQ_API_KEY to the server environment.' })
+
+  const messages = req.body?.messages
+  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 12) {
+    return res.status(400).json({ error: 'Send between 1 and 12 chat messages.' })
+  }
+  const validMessages = messages.every(message =>
+    message && ['user', 'assistant'].includes(message.role) &&
+    typeof message.content === 'string' && message.content.trim().length > 0 &&
+    message.content.length <= 4000,
+  )
+  const totalLength = messages.reduce((total, message) => total + (typeof message?.content === 'string' ? message.content.length : 0), 0)
+  if (!validMessages || totalLength > 12000 || messages[messages.length - 1].role !== 'user') {
+    return res.status(400).json({ error: 'Messages must contain valid user and assistant text, ending with your message.' })
+  }
+
+  try {
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: 'You are FreelanceOS Assistant. Give clear, concise, practical advice to freelancers about running their business. Do not claim access to the user’s account or business data unless they provide it in this chat.' },
+          ...messages.map(message => ({ role: message.role, content: message.content.trim() })),
+        ],
+        temperature: 0.6,
+        max_tokens: 600,
+      }),
+      signal: AbortSignal.timeout(30000),
+    })
+    if (!response.ok) {
+      console.warn(`Groq chat request failed with status ${response.status}`)
+      return res.status(502).json({ error: response.status === 429 ? 'AI service is busy. Please try again shortly.' : 'AI service could not complete the request.' })
+    }
+
+    const result = await response.json()
+    const reply = result.choices?.[0]?.message?.content
+    if (typeof reply !== 'string' || !reply.trim()) {
+      return res.status(502).json({ error: 'AI service returned an empty reply. Please try again.' })
+    }
+    res.json({ reply: reply.trim() })
+  } catch (error) { next(error) }
+})
+
 const listRoute = (table, order = 'created_at DESC') => app.get(`/api/${table}`, auth, async (req, res, next) => {
   try {
     let sql

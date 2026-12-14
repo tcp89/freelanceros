@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Users, FolderKanban, ReceiptText, CreditCard, WalletCards,
   BarChart3, Bot, Settings, Search, Bell, Plus, ArrowUpRight, ArrowDownRight,
   MoreHorizontal, Menu, X, CalendarDays, Check, Clock3,
-  Download, Sparkles, Trash2, LogOut, Edit3, Archive, Eye, Sun, Moon
+  Download, Sparkles, Trash2, LogOut, Edit3, Archive, Eye, Sun, Moon, Send
 } from 'lucide-react'
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { jsPDF } from 'jspdf'
@@ -535,6 +535,7 @@ function Reports({ data }) {
 function AI({ data }) {
   const [tab,setTab]=useState('Summary')
   const [draft,setDraft]=useState('')
+  const [chatMessages,setChatMessages]=useState([])
   const [selectedInvoice,setSelectedInvoice]=useState(()=>(data.invoices||[]).find(i=>i.status==='Overdue')?.id||data.invoices?.[0]?.id||'')
   const earned=(data.invoices||[]).reduce((sum,i)=>sum+i.paid,0)
   const expenses=(data.expenses||[]).reduce((sum,e)=>sum+e.amount,0)
@@ -544,12 +545,101 @@ function AI({ data }) {
   const generateReminder=()=>{if(!invoice)return setDraft('No invoice is selected.');setDraft(`Subject: Friendly reminder — ${invoice.id}\n\nHi ${invoice.client},\n\nA friendly reminder that invoice ${invoice.id} for ${money(invoice.total-invoice.paid)} is currently outstanding, with a due date of ${invoice.due}. We would appreciate payment at your earliest convenience.\n\nPayment can be made by UPI or bank transfer. Please let us know if you need an updated copy or have any questions.\n\nThank you,\n${data.profile?.name||'Neha Malhotra'}\n${data.profile?.businessName||'Malhotra Design Studio'}`)}
   const summary=`December performance is healthy. Received payments currently total ${money(earned)}, against ${money(expenses)} in recorded expenses, producing net income of ${money(net)}. The clearest collection opportunity is ${money(outstanding)} in outstanding balances.`
   const copyDraft=async()=>{if(!draft)return;await navigator.clipboard?.writeText(draft)}
-  return <Page title="AI Assistant" subtitle="Data-grounded insights and professional drafting"><div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"><div className="min-w-0 rounded-xl border border-[#e4e9e6] bg-white"><div className="flex overflow-x-auto border-b border-[#edf0ee] px-5">{['Summary','Payment reminder','Insights'].map(t=><button key={t} onClick={()=>setTab(t)} className={`shrink-0 border-b-2 px-4 py-4 text-sm font-medium ${tab===t?'border-[#2d8a64] text-[#1d704f]':'border-transparent text-[#929e98]'}`}>{t}</button>)}</div><div className="p-5 md:p-6"><div className="mb-5 flex items-center gap-2 text-sm font-semibold"><Sparkles size={17} className="text-[#2d8a64]"/>FreelanceOS Assistant</div>{tab==='Summary'&&<div><p className="leading-7 text-[#596760]">{summary}</p><div className="mt-6 grid gap-3 sm:grid-cols-3"><div className="rounded-lg bg-[#f5f8f6] p-4"><p className="text-xs text-[#929e98]">Net income</p><p className="mt-2 font-semibold">{money(net)}</p></div><div className="rounded-lg bg-[#f5f8f6] p-4"><p className="text-xs text-[#929e98]">Collected</p><p className="mt-2 font-semibold">{money(earned)}</p></div><div className="rounded-lg bg-[#f5f8f6] p-4"><p className="text-xs text-[#929e98]">Outstanding</p><p className="mt-2 font-semibold text-[#b95243]">{money(outstanding)}</p></div></div></div>}{tab==='Payment reminder'&&<div><div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto]"><select value={selectedInvoice} onChange={e=>setSelectedInvoice(e.target.value)} className="rounded-lg border border-[#dde4e0] px-3 py-2.5 text-sm outline-none">{(data.invoices||[]).filter(i=>i.paid<i.total).map(i=><option value={i.id} key={i.id}>{i.id} — {i.client}</option>)}</select><button onClick={generateReminder} className="flex items-center justify-center gap-2 rounded-lg bg-[#1d7a56] px-4 py-2.5 text-sm font-semibold text-white"><Sparkles size={15}/>Generate draft</button></div>{draft?<><textarea value={draft} onChange={e=>setDraft(e.target.value)} rows="10" className="w-full rounded-lg border border-[#dde4e0] p-3 text-sm leading-6 outline-none"/><button onClick={copyDraft} className="mt-3 rounded-lg border border-[#dde4e0] px-3 py-2 text-sm font-medium">Copy draft</button></>:<p className="text-sm text-[#929e98]">Select an unpaid invoice and generate a professional reminder.</p>}</div>}{tab==='Insights'&&<div className="space-y-3">{[
-`Collections cover ${earned?Math.round((earned/(earned+outstanding))*100):0}% of current billed revenue.`,
-`The largest overdue balance should be followed up first: ${money(outstanding)} remains outstanding.`,
-`${data.projects.filter(p=>p.status==='Completed').length} projects are complete and ${data.projects.filter(p=>p.status==='In Progress'||p.status==='Pending').length} are still active.`,
-`Recorded expenses represent ${earned?Math.round(expenses/earned*100):0}% of received payments.`
-].map((item,i)=><div key={i} className="rounded-lg border border-[#edf0ee] p-4 text-sm leading-6 text-[#596760]"><span className="mr-2 font-bold text-[#2d8a64]">{i+1}</span>{item}</div>)}</div>}</div></div><aside className="min-w-0 space-y-5"><div className="rounded-xl border border-[#e4e9e6] bg-white p-5"><h2 className="font-semibold">AI status</h2><div className="mt-4 flex items-center gap-2 text-sm"><span className="h-2 w-2 rounded-full bg-[#55a77e]"/><span>Template mode active</span></div><p className="mt-3 text-xs leading-5 text-[#929e98]">Every figure is derived from saved invoices, payments and expenses. No external API is required.</p></div><div className="rounded-xl border border-[#e4e9e6] bg-white p-5"><h2 className="font-semibold">Priority actions</h2><div className="mt-4 space-y-3 text-xs"><button onClick={()=>setTab('Payment reminder')} className="w-full rounded-lg bg-[#fff4df] p-3 text-left text-[#8e682e]">Send a payment reminder</button><button onClick={()=>setTab('Insights')} className="w-full rounded-lg bg-[#edf4f1] p-3 text-left text-[#267557]">Review business insights</button></div></div></aside></div></Page>
+  return <Page title="AI Assistant" subtitle="Data-grounded insights and professional drafting">
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+      <div className="min-w-0 rounded-xl border border-[#e4e9e6] bg-white">
+        <div className="flex overflow-x-auto border-b border-[#edf0ee] px-5">
+          {['Summary','Payment reminder','Insights','AI Chat'].map(item=><button key={item} onClick={()=>setTab(item)} className={`shrink-0 border-b-2 px-4 py-4 text-sm font-medium ${tab===item?'border-[#2d8a64] text-[#1d704f]':'border-transparent text-[#929e98]'}`}>{item}</button>)}
+        </div>
+        <div className="p-5 md:p-6">
+          <div className="mb-5 flex items-center gap-2 text-sm font-semibold"><Sparkles size={17} className="text-[#2d8a64]"/>FreelanceOS Assistant</div>
+          {tab==='Summary'&&<div>
+            <p className="leading-7 text-[#596760]">{summary}</p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg bg-[#f5f8f6] p-4"><p className="text-xs text-[#929e98]">Net income</p><p className="mt-2 font-semibold">{money(net)}</p></div>
+              <div className="rounded-lg bg-[#f5f8f6] p-4"><p className="text-xs text-[#929e98]">Collected</p><p className="mt-2 font-semibold">{money(earned)}</p></div>
+              <div className="rounded-lg bg-[#f5f8f6] p-4"><p className="text-xs text-[#929e98]">Outstanding</p><p className="mt-2 font-semibold text-[#b95243]">{money(outstanding)}</p></div>
+            </div>
+          </div>}
+          {tab==='Payment reminder'&&<div>
+            <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto]">
+              <select value={selectedInvoice} onChange={event=>setSelectedInvoice(event.target.value)} className="rounded-lg border border-[#dde4e0] px-3 py-2.5 text-sm outline-none">
+                {(data.invoices||[]).filter(item=>item.paid<item.total).map(item=><option value={item.id} key={item.id}>{item.id} — {item.client}</option>)}
+              </select>
+              <button onClick={generateReminder} className="flex items-center justify-center gap-2 rounded-lg bg-[#1d7a56] px-4 py-2.5 text-sm font-semibold text-white"><Sparkles size={15}/>Generate draft</button>
+            </div>
+            {draft?<><textarea value={draft} onChange={event=>setDraft(event.target.value)} rows="10" className="w-full rounded-lg border border-[#dde4e0] p-3 text-sm leading-6 outline-none"/><button onClick={copyDraft} className="mt-3 rounded-lg border border-[#dde4e0] px-3 py-2 text-sm font-medium">Copy draft</button></>:<p className="text-sm text-[#929e98]">Select an unpaid invoice and generate a professional reminder.</p>}
+          </div>}
+          {tab==='Insights'&&<div className="space-y-3">{[
+            `Collections cover ${earned?Math.round((earned/(earned+outstanding))*100):0}% of current billed revenue.`,
+            `The largest overdue balance should be followed up first: ${money(outstanding)} remains outstanding.`,
+            `${data.projects.filter(project=>project.status==='Completed').length} projects are complete and ${data.projects.filter(project=>project.status==='In Progress'||project.status==='Pending').length} are still active.`,
+            `Recorded expenses represent ${earned?Math.round(expenses/earned*100):0}% of received payments.`,
+          ].map((item,index)=><div key={index} className="rounded-lg border border-[#edf0ee] p-4 text-sm leading-6 text-[#596760]"><span className="mr-2 font-bold text-[#2d8a64]">{index+1}</span>{item}</div>)}</div>}
+          <div hidden={tab!=='AI Chat'}><AIChat messages={chatMessages} setMessages={setChatMessages}/></div>
+        </div>
+      </div>
+      <aside className="min-w-0 space-y-5">
+        <div className="rounded-xl border border-[#e4e9e6] bg-white p-5">
+          <h2 className="font-semibold">AI status</h2>
+          <div className="mt-4 flex items-center gap-2 text-sm"><span className="h-2 w-2 rounded-full bg-[#55a77e]"/><span>Template insights + Groq chat</span></div>
+          <p className="mt-3 text-xs leading-5 text-[#929e98]">Insights use saved workspace records. Chat uses Groq when a server API key is configured.</p>
+        </div>
+        <div className="rounded-xl border border-[#e4e9e6] bg-white p-5">
+          <h2 className="font-semibold">Priority actions</h2>
+          <div className="mt-4 space-y-3 text-xs">
+            <button onClick={()=>setTab('Payment reminder')} className="w-full rounded-lg bg-[#fff4df] p-3 text-left text-[#8e682e]">Send a payment reminder</button>
+            <button onClick={()=>setTab('Insights')} className="w-full rounded-lg bg-[#edf4f1] p-3 text-left text-[#267557]">Review business insights</button>
+            <button onClick={()=>setTab('AI Chat')} className="w-full rounded-lg bg-[#f5f8f6] p-3 text-left text-[#4e5d88]">Try AI chat</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </Page>
+}
+
+function AIChat({ messages, setMessages }) {
+ const [input,setInput]=useState('')
+ const [error,setError]=useState('')
+ const [sending,setSending]=useState(false)
+
+ const sendMessage=async event=>{
+   event.preventDefault()
+   const content=input.trim()
+   if(!content||sending)return
+   const nextMessages=[...messages,{role:'user',content}].slice(-12)
+   setMessages(nextMessages)
+   setInput('')
+   setError('')
+   setSending(true)
+   try {
+     const token=localStorage.getItem('freelanceos_token')
+     const response=await axios.post(`${API_URL}/ai/chat`,{messages:nextMessages},{
+       headers:{Authorization:`Bearer ${token}`},
+       timeout:35000,
+     })
+     setMessages([...nextMessages,{role:'assistant',content:response.data.reply}].slice(-12))
+   } catch (requestError) {
+     setError(requestError.response?.data?.error||'Could not reach the AI service. Please try again.')
+   } finally {
+     setSending(false)
+   }
+ }
+
+ return <section aria-label="AI chat">
+   <p className="mb-4 text-sm text-[#929e98]">Ask for practical freelance-business advice. Chat is temporary and is not saved to your account.</p>
+   <div className="mb-4 max-h-[420px] min-h-40 space-y-3 overflow-y-auto rounded-lg bg-[#f5f8f6] p-4" aria-live="polite">
+     {!messages.length&&!sending&&<p className="text-sm leading-6 text-[#596760]">Hi! I can help with proposals, client communication, pricing, and running your freelance business. What would you like help with?</p>}
+     {messages.map((message,index)=><div key={`${index}-${message.role}`} className={`max-w-[90%] whitespace-pre-wrap rounded-lg px-3 py-2.5 text-sm leading-6 ${message.role==='user'?'ml-auto bg-[#e8eee9] text-[#26342d]':'bg-white text-[#46544c]'}`}><span className="mb-1 block text-xs font-semibold text-[#829087]">{message.role==='user'?'You':'FreelanceOS AI'}</span>{message.content}</div>)}
+     {sending&&<p className="text-sm text-[#829087]">Groq is thinking…</p>}
+   </div>
+   {error&&<p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
+   <form onSubmit={sendMessage} className="flex items-end gap-2">
+     <textarea value={input} onChange={event=>setInput(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();event.currentTarget.form.requestSubmit()}}} maxLength={4000} rows={2} placeholder="Ask a question… (Enter to send)" aria-label="Your message" className="min-h-12 flex-1 resize-y rounded-lg border border-[#dde4e0] px-3 py-2.5 text-sm outline-none focus:border-[#5a9b80]" disabled={sending}/>
+     <button type="submit" disabled={sending||!input.trim()} className="flex h-12 items-center gap-2 rounded-lg bg-[#1d7a56] px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"><Send size={15}/>Send</button>
+   </form>
+   <p className="mt-2 text-xs text-[#929e98]">Do not include passwords, API keys, or sensitive client information.</p>
+ </section>
 }
 
 function SettingsPage({ data,setData,notify }) {

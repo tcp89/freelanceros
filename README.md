@@ -14,6 +14,7 @@ The demo is localized for an Indian freelancer, uses Indian names and displays m
 - Expense tracking and financial reporting
 - Dashboard charts and CSV export
 - Template-based AI summaries and payment reminders
+- Optional Groq-powered AI chat (configure `GROQ_API_KEY` on the server)
 - Docker Compose deployment and demo workspace
 
 ## Quick start with Docker
@@ -35,6 +36,8 @@ The web application's demo login is available immediately:
 
 SQLite is stored at `data/freelanceos.sqlite`. Open this file with the VS Code SQLite extension to view tables and records. Copy `.env.example` to `.env` and change `JWT_SECRET` for production.
 
+To enable the AI chat, add your Groq API key as `GROQ_API_KEY` in `.env` before starting the API or Docker Compose. The optional `GROQ_MODEL` setting defaults to `llama-3.3-70b-versatile`. The chat key stays on the server, and chat messages are not saved to the database.
+
 ## Local development
 
 ```bash
@@ -43,6 +46,8 @@ npm run dev:full
 ```
 
 This starts the Vite app and Express API together. SQLite is created at `data/freelanceos.sqlite` automatically, and the development server proxies API requests to Express. Press Ctrl+C to stop both processes. To run either separately, use `npm run dev` for Vite or `npm run server` for the API.
+
+The Groq chat feature is optional: set `GROQ_API_KEY` in `.env` to enable it. Without a key, the existing summaries and payment reminders continue to work.
 
 The Flask service:
 

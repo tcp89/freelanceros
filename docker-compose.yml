@@ -6,6 +6,8 @@ services:
     environment:
       SQLITE_PATH: /app/data/freelanceos.sqlite
       JWT_SECRET: ${JWT_SECRET:-docker-development-secret}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
       PORT: 4000
     volumes:
       - sqlite_data:/app/data
